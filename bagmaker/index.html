@@ -1,0 +1,299 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Zipper Pouch</title>
+  <link rel="icon" type="image/svg+xml" href="favicon.svg">
+  <style>
+    :root {
+      --bg: #ffffff;
+      --fg: #222222;
+      --muted: #777777;
+      --border: #cccccc;
+      --error: #b3261e;
+      --preview-bg: #f0f0f0;
+    }
+    * { box-sizing: border-box; }
+    /* Photo behind the page, seen only left and right of the content column
+       (which runs the full height); hidden on screens narrower than the column. */
+    body {
+      margin: 0;
+      background: var(--bg) url("https://brtk.github.io/hike/trips/2026-abisko/photos/day-2/IMG_4999.JPEG")
+        center / cover fixed no-repeat;
+      color: var(--fg);
+      font: 15px/1.4 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    }
+    main {
+      max-width: 1000px;
+      min-height: 100vh;
+      margin: 0 auto;
+      padding: 16px 20px;
+      background: var(--bg);
+      display: grid;
+      grid-template-columns: 1fr 260px;
+      align-content: start;
+      gap: 24px;
+    }
+    @media (max-width: 700px) { main { grid-template-columns: 1fr; } }
+    .top { grid-column: 1 / -1; display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; }
+    h1 { font-size: 20px; font-weight: 500; margin: 0; }
+    .info { position: relative; }
+    .info-button {
+      width: 22px; height: 22px; padding: 0; border-radius: 50%;
+      font: italic 600 13px/20px Georgia, serif; color: var(--muted); text-align: center;
+    }
+    .info-text {
+      position: absolute; right: 0; top: 30px; z-index: 10; white-space: nowrap;
+      padding: 6px 10px; font-size: 13px; color: var(--fg); background: var(--bg);
+      border: 1px solid var(--border); border-radius: 4px; box-shadow: 0 2px 8px rgba(0, 0, 0, 0.15);
+    }
+    .preview-wrap { position: relative; }
+    .about { color: var(--muted); font-size: 13px; }
+    .about ul { margin: 0 0 8px; padding-left: 18px; }
+    .about li { margin-bottom: 4px; }
+    .about b { color: var(--fg); font-weight: 600; }
+    .about p { margin: 0; }
+    .fit { position: absolute; left: 8px; bottom: 8px; padding: 4px 10px; font-size: 13px; }
+    #preview { width: 100%; height: 630px; background: var(--preview-bg); border-radius: 4px; }
+    .status { text-align: center; color: var(--muted); }
+    #error { color: var(--error); min-height: 1.4em; }
+    form { display: flex; flex-direction: column; gap: 12px; }
+    fieldset { border: 0; padding: 0; margin: 0; }
+    legend, label > span { display: block; font-weight: 600; font-size: 14px; margin-bottom: 4px; }
+    .pair { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+    .pair small { display: block; color: var(--muted); }
+    .pair:has(> [hidden]) { grid-template-columns: 1fr; } /* one field shown: full width */
+    input[type=number], select {
+      width: 100%;
+      padding: 6px 8px;
+      border: 1px solid var(--border);
+      border-radius: 4px;
+      font: inherit;
+      background: var(--bg);
+      color: var(--fg);
+    }
+    input[type=range] { width: 100%; }
+    button {
+      align-self: flex-start;
+      padding: 6px 16px;
+      border: 1px solid var(--border);
+      border-radius: 4px;
+      background: var(--bg);
+      color: var(--fg);
+      font: inherit;
+      cursor: pointer;
+    }
+    button:hover { border-color: var(--fg); }
+    .pattern { border-top: 1px solid var(--border); padding-top: 12px; display: flex; flex-direction: column; gap: 8px; }
+    .hint { margin: 0; color: var(--muted); font-size: 13px; }
+    .units label { margin-right: 12px; font-weight: 400; }
+    #volume { color: var(--muted); white-space: nowrap; }
+    #roll-hint, .hint-inline { font-weight: 400; color: var(--muted); }
+    .check { display: block; margin-top: 4px; font-size: 14px; }
+    .toggle { display: block; font-weight: 600; font-size: 14px; margin-bottom: 4px; }
+    input:disabled { color: var(--muted); background: transparent; border-style: dashed; }
+    [hidden] { display: none !important; }
+  </style>
+</head>
+<body>
+  <main>
+    <header class="top">
+      <h1 id="title">Zipper Pouch</h1>
+      <div class="info" id="info">
+        <button type="button" class="info-button" id="info-button" aria-label="About"
+                aria-expanded="false" aria-controls="info-text">i</button>
+        <div class="info-text" id="info-text" role="note" hidden>
+          Inspired by <a href="https://zipworks.shinyapps.io/generator/" target="_blank" rel="noopener">ZipWorks</a>,
+          co-authored with Claude.
+        </div>
+      </div>
+    </header>
+
+    <section>
+      <div class="preview-wrap">
+        <div id="preview"></div>
+        <button type="button" id="fit-button" class="fit">Fit to screen</button>
+      </div>
+      <p class="status" id="error" role="alert"></p>
+
+      <div class="about">
+        <ul data-for="pouch">
+          <li><b>Length top / bottom</b>: Front and Back are trapezoids; a longer top slants the ends outwards.
+            <b>Width</b>: depth of the bottom and the top. <b>Height</b>: vertical height of Front and Back.</li>
+          <li><b>Zipper reach H</b>: how far the zipper runs down each end, from the top.
+            <b>Reach W</b>: where it sits across the top (50% = centre).
+            <b>Zipper width</b> (always in mm): each edge sewn to the zipper is cut back by half of it.</li>
+          <li><b>Corner radius</b>: rounds the Front and Back corners; the gusset runs round the curves,
+            and the zipper reach then counts on the straight part of the end.</li>
+          <li><b>Volume</b>: Front area &times; width. Pattern: one piece; the zipper length is on the info page.</li>
+        </ul>
+        <ul data-for="cube" hidden>
+          <li><b>Length &times; Width &times; Height</b>: the box.
+            <b>Zipper height</b>: where the zipper runs round the front and both ends (0% = bottom, 100% = top).
+            <b>Zipper width</b> (always in mm): each strip is cut back by half of it.</li>
+          <li><b>Corner radius front / back</b>: rounds the vertical corners. Front + back cannot be more than the width.</li>
+          <li><b>Volume</b>: floor area &times; height, less the rounded corners.
+            Pattern: main piece (top, back, bottom) and two zipper strips.</li>
+        </ul>
+        <ul data-for="drawstring" hidden>
+          <li><b>Width top / bottom</b>: flat width. A narrower bottom tapers the seam side;
+            <b>Symmetric</b> tapers both sides (the fold then becomes a seam below the channel).
+            Bottom follows Width while they are equal.</li>
+          <li><b>Height</b>: body below the channel; finished height = height + channel.
+            <b>Channel width</b>: the string tunnel; the pattern adds 2 &times; channel, half of it folded under.</li>
+          <li><b>Corner radius left / right</b>: bottom corners on the fold side / seam side.</li>
+          <li>No volume: the bag is flat. Pattern: one piece, folded in the middle; string length on the info page.</li>
+        </ul>
+        <ul data-for="drybag" hidden>
+          <li><b>Length &times; Width</b>: rectangular base. <b>Height</b>: body below the roll-top.
+            <b>Top circumference</b>: a wider top makes the bag conical (off = straight tube).</li>
+          <li><b>Roll-top allowance</b>: rolled down to seal; 3 &times; the strap width or more is recommended.
+            <b>Buckle strap width</b>: stiffener channel at the top (0 = none).</li>
+          <li><b>Volume</b>: rolled = body only; open = up to the top edge.
+            Pattern: one piece, sewn into a tube with the base corners sewn off.</li>
+        </ul>
+        <ul data-for="cylinder" hidden>
+          <li><b>Diameter</b> and <b>Height</b> of the body. Above it a closure allowance of half the diameter,
+            gathered shut by the string, channel included: finished height = height + diameter / 2.</li>
+          <li><b>Channel width</b>: the string tunnel, at most half the diameter.</li>
+          <li><b>Volume</b>: closed = body only; open = up to the top edge.
+            Pattern: side panel (&pi; &times; diameter wide) and a bottom circle.</li>
+        </ul>
+        <p>All sizes are finished sizes; the pattern adds the seam allowance.
+          Values out of range are set to the nearest allowed one.</p>
+      </div>
+    </section>
+
+    <form id="params">
+      <fieldset class="units">
+        <legend>Units</legend>
+        <label><input type="radio" name="units" value="cm" checked> cm</label>
+        <label><input type="radio" name="units" value="in"> in</label>
+        <span id="volume"></span>
+      </fieldset>
+
+      <label><span>Type</span>
+        <select name="type">
+          <option>Zipper Pouch</option>
+          <option>Packing Cube</option>
+          <option>Drawstring Bag</option>
+          <option>Cylinder Bag</option>
+          <option>Drybag</option>
+        </select>
+      </label>
+
+      <fieldset data-for="pouch">
+        <legend>Length</legend>
+        <div class="pair">
+          <label><small>Top</small><input type="number" name="lengthTop" value="11" min="0" step="any"></label>
+          <label><small>Bottom</small><input type="number" name="lengthBottom" value="11" min="0" step="any"></label>
+        </div>
+      </fieldset>
+
+      <label data-for="cube drybag" hidden><span>Length</span>
+        <input type="number" name="cubeLength" value="12" min="0" step="any">
+      </label>
+
+      <fieldset data-for="pouch cube drawstring drybag">
+        <legend>Width</legend>
+        <div class="pair">
+          <label><small data-for="drawstring" hidden>Top</small><input type="number" name="width" value="10" min="0" step="any"></label>
+          <label data-for="drawstring" hidden><small>Bottom</small><input type="number" name="widthBottom" value="10" min="0" step="any"></label>
+        </div>
+        <label data-for="drawstring" class="check" hidden><input type="checkbox" name="symmetric"> Symmetric <output class="hint-inline">(taper both sides)</output></label>
+      </fieldset>
+
+      <fieldset data-for="drawstring" hidden>
+        <legend>Corner radius <output class="hint-inline">(0 = sharp)</output></legend>
+        <div class="pair">
+          <label><small>Left</small><input type="number" name="leftCornerRadius" value="0" min="0" step="any"></label>
+          <label><small>Right</small><input type="number" name="rightCornerRadius" value="0" min="0" step="any"></label>
+        </div>
+      </fieldset>
+
+      <label data-for="cylinder" hidden><span>Diameter</span>
+        <input type="number" name="diameter" value="9.5" min="0" step="any">
+      </label>
+
+      <label><span>Height</span>
+        <input type="number" name="height" value="8" min="0" step="any">
+      </label>
+
+      <div data-for="drybag" class="toggled" hidden>
+        <label class="toggle"><input type="checkbox" name="flare"> Top circumference</label>
+        <input type="number" name="topCircumference" value="60" min="0" step="any" disabled
+               aria-label="Top circumference">
+      </div>
+
+      <label data-for="drybag" hidden><span>Roll-top allowance <output id="roll-hint"></output></span>
+        <input type="number" name="rollAllowance" value="6" min="0" step="any">
+      </label>
+
+      <label data-for="drybag" hidden><span>Buckle strap width <output class="hint-inline">(0 = no channel)</output></span>
+        <input type="number" name="strapWidth" value="2" min="0" step="any">
+      </label>
+
+      <label data-for="drawstring cylinder" hidden><span>Channel width</span>
+        <input type="number" name="channel" value="1" min="0" step="any">
+      </label>
+
+      <label data-for="pouch cube"><span>Zipper width <output class="hint-inline">(mm, 0 = none)</output></span>
+        <input type="number" name="zipperWidthMm" value="5" min="0" step="any">
+      </label>
+
+      <label data-for="pouch"><span>Zipper reach H <output id="reach-value">50%</output></span>
+        <input type="range" name="reach" min="0" max="100" step="1" value="50">
+      </label>
+
+      <label data-for="pouch"><span>Zipper reach W <output id="reach-width-value">50%</output></span>
+        <input type="range" name="reachWidth" min="0" max="100" step="1" value="50">
+      </label>
+
+      <fieldset data-for="pouch">
+        <legend>Corner radius <output class="hint-inline">(0 = sharp)</output></legend>
+        <div class="pair">
+          <label><small>Top</small><input type="number" name="topCornerRadius" value="0" min="0" step="any"></label>
+          <label><small>Bottom</small><input type="number" name="bottomCornerRadius" value="0" min="0" step="any"></label>
+        </div>
+      </fieldset>
+
+      <fieldset data-for="cube" hidden>
+        <legend>Corner radius <output class="hint-inline">(0 = sharp)</output></legend>
+        <div class="pair">
+          <label><small>Front</small><input type="number" name="cornerRadius" value="0" min="0" step="any"></label>
+          <label><small>Back</small><input type="number" name="backCornerRadius" value="0" min="0" step="any"></label>
+        </div>
+      </fieldset>
+
+      <label data-for="cube" hidden><span>Zipper height <output id="zipper-height-value">70%</output></span>
+        <input type="range" name="zipperHeight" min="0" max="100" step="1" value="70">
+      </label>
+
+      <button type="button" id="reset-button">Reset</button>
+
+      <fieldset class="pattern">
+        <legend>Pattern</legend>
+        <label><span>Seam allowance <output class="hint-inline">(0 = none)</output></span>
+          <input type="number" name="seamAllowance" value="0.6" min="0" step="any">
+        </label>
+        <label><span>Paper</span>
+          <select name="paper">
+            <option>A4</option>
+            <option>A3</option>
+          </select>
+        </label>
+        <p class="hint" id="pattern-summary"></p>
+        <button type="button" id="pattern-button">Download pattern PDF</button>
+      </fieldset>
+    </form>
+  </main>
+
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/plotly.js/2.35.2/plotly.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+  <script src="geometry.js"></script>
+  <script src="pattern.js"></script>
+  <script src="pdf.js"></script>
+  <script src="preview.js"></script>
+</body>
+</html>

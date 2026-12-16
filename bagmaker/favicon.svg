@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32">
+  <!-- zipper pouch: rounded body, zipper across the top, pull tab -->
+  <path d="M5 8 H27 Q29 8 28.8 10 L27.2 26 Q27 28 25 28 H7 Q5 28 4.8 26 L3.2 10 Q3 8 5 8 Z" fill="#2f6b4f"/>
+  <path d="M5 12.5 H27" stroke="#ffffff" stroke-width="1.6" stroke-dasharray="1.6 1.2"/>
+  <rect x="20" y="11" width="3" height="7" rx="1" fill="#e8b23a"/>
+</svg>
